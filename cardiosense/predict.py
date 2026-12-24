@@ -59,7 +59,7 @@ def _load_model(device: torch.device | None = None) -> tuple[ECGCNN, torch.devic
         else "mps" if torch.backends.mps.is_available()
         else "cpu"
     )
-    ckpt = torch.load(MODEL_PATH, map_location=device, weights_only=False)
+    ckpt = torch.load(MODEL_PATH, map_location=device, weights_only=True)
     model = ECGCNN()
     model.load_state_dict(ckpt["model_state"])
     model.to(device).eval()
