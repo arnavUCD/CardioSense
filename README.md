@@ -68,6 +68,15 @@ result = stream.push(chunk)                 # None until 10 seconds have arrived
 
 Each result includes the label, class probabilities, heart rate, heart-rate variability and any signal-quality warnings.
 
+## Test it
+
+```bash
+pip install pytest
+python -m pytest
+```
+
+The tests cover signal processing, inference and streaming, and run on every push.
+
 ## Train it
 
 Put the CSV exports of the [MIT-BIH Atrial Fibrillation](https://physionet.org/content/afdb/) and [MIT-BIH Arrhythmia](https://physionet.org/content/mitdb/) databases in the folders named in [`config.py`](cardiosense/config.py), then:
