@@ -48,8 +48,9 @@ xcuserdata/
 # Local Claude Code session state
 .claude/
 
-# ML model weights (commit metrics, not weights)
+# ML model weights (only the released model is committed)
 artifacts/*.pt
+!artifacts/model.pt
 
 # Xcode build artifacts (from Swift template)
 *.hmap
