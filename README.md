@@ -86,6 +86,9 @@ For the demo, a synthetic signal generator emulates the BLE buffer at the same c
 - **Verified separation:** Normal SDNN ≈ 18ms vs AFib SDNN ≈ 115ms
 
 ### ML model
+
+![A normal window and an atrial fibrillation window from a held-out patient record](docs/examples.png)
+
 - **Architecture:** 1D CNN with dilated residual blocks that see the full 10-second window, 47,698 trainable parameters
 - **Input:** (B, 1, 2500) — 10s @ 250Hz, single channel, float32
 - **Output:** Binary classifier — Normal vs. Arrhythmia (with runtime-layer Uncertain/Unknown gating)
@@ -107,7 +110,7 @@ Both class recalls clear the ≥0.85 hackathon target.
 - **Cross-validation:** 0.87 macro F1 across five folds grouped by patient record (0.77 to 0.95 per fold). This is the better guide to performance on new patients.
 - **100 stratified held-out clips:** 96% accuracy, or 91% when every Uncertain answer counts as a miss.
 
-**Updated after the hackathon.** The model we submitted scored 90.9% on the same records, but its training epoch had been picked using those test records, so that figure was optimistic. The current model trains for a fixed number of epochs, was compared by cross-validation on the training records only, and adds data augmentation. More detail is in [arnavUCD/CardioSense](https://github.com/arnavUCD/CardioSense).
+**Updated after the hackathon.** The model we submitted scored 90.9% on the same records, but its training epoch had been picked using those test records, so that figure was optimistic. The current model trains for a fixed number of epochs, was compared by cross-validation on the training records only, and adds data augmentation. The full comparison and the model's limits are in [docs/model.md](docs/model.md).
 
 - **Inference latency:** ~10ms on Apple MPS, ~25–35ms on CPU
 - **Confidence handling:** Predictions below 60% confidence are surfaced as "Uncertain" rather than forcing a binary call
@@ -171,6 +174,7 @@ shared/                  # prediction.json (served over HTTP)
 raw/                     # MIT-BIH datasets (gitignored)
 artifacts/               # trained model + metrics
 tests/                   # ML tests (pytest)
+docs/                    # model write-up and example plot
 watch_and_predict.py     # bridge: stage2 -> ML -> shared/prediction.json
 run_demo.sh              # one-shot launcher for the full pipeline
 ```
@@ -196,7 +200,8 @@ cd CardioSense
 
 python3.10 -m venv .venv
 source .venv/bin/activate
-pip install numpy pandas scipy scikit-learn torch streamlit plotly
+pip install -r requirements.txt streamlit plotly
+mkdir -p SignalGenerator/stage2/shared   # Stage 2 writes its output here
 ```
 
 
@@ -353,6 +358,8 @@ We are deliberate about scope:
 ## Team
 
 Three students at UC Davis. Hardware and signal processing by our EE lead. Machine learning model by our ML engineer. iOS app, signal pipeline, dashboards, and product design by our software lead.
+
+Arnav Sharma (machine learning), Varun Choudhary and [pratham137](https://github.com/pratham137).
 
 Built end-to-end in 24 hours on May 9–10, 2026.
 
