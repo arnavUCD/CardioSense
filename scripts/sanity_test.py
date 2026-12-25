@@ -53,7 +53,9 @@ def main():
     if not MODEL_PATH.exists():
         raise SystemExit("Train first: python -m cardiosense.train")
     metrics = json.loads((MODEL_PATH.parent / "metrics.json").read_text())
-    test_records = metrics["test_records"]
+    # Records are stored as "afib/06426"; this check uses the AFib database only.
+    test_records = [r.split("/", 1)[1] for r in metrics["test_records"]
+                    if r.startswith("afib/")]
     print(f"Held-out records: {test_records}\n")
 
     rows = []
