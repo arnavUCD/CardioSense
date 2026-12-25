@@ -8,6 +8,7 @@ Thumbs.db
 
 # Python (ML layer + signal pipeline)
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *$py.class
 .venv/
@@ -27,6 +28,7 @@ logs/
 *.log
 
 # Large datasets
+raw
 raw/
 data/
 **/MIT-BIH-*/
