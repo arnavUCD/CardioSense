@@ -86,23 +86,28 @@ For the demo, a synthetic signal generator emulates the BLE buffer at the same c
 - **Verified separation:** Normal SDNN ≈ 18ms vs AFib SDNN ≈ 115ms
 
 ### ML model
-- **Architecture:** Single-branch 1D CNN, 43,362 trainable parameters
+- **Architecture:** 1D CNN with dilated residual blocks that see the full 10-second window, 47,698 trainable parameters
 - **Input:** (B, 1, 2500) — 10s @ 250Hz, single channel, float32
 - **Output:** Binary classifier — Normal vs. Arrhythmia (with runtime-layer Uncertain/Unknown gating)
 - **Training data:** MIT-BIH Atrial Fibrillation Database (23 records) + MIT-BIH Arrhythmia Database (48 records, resampled 360→250Hz)
-- **Final metrics on held-out records:**
+- **Final metrics on held-out records** (17 records, 2,741 windows):
 
 
 ```
               precision    recall  f1-score   support
-      Normal      0.913     0.926     0.919      1536
-  Arrhythmia      0.904     0.887     0.895      1205
-    accuracy                          0.909      2741
+      Normal      0.920     0.975     0.947      1536
+  Arrhythmia      0.965     0.892     0.927      1205
+    accuracy                          0.938      2741
 ```
 
 
 
-Both class recalls clear the ≥0.85 hackathon target. On 100 stratified held-out clips: **97% accuracy** (95% with the Uncertain gate engaged as a strict safety filter).
+Both class recalls clear the ≥0.85 hackathon target.
+
+- **Cross-validation:** 0.87 macro F1 across five folds grouped by patient record (0.77 to 0.95 per fold). This is the better guide to performance on new patients.
+- **100 stratified held-out clips:** 96% accuracy, or 91% when every Uncertain answer counts as a miss.
+
+**Updated after the hackathon.** The model we submitted scored 90.9% on the same records, but its training epoch had been picked using those test records, so that figure was optimistic. The current model trains for a fixed number of epochs, was compared by cross-validation on the training records only, and adds data augmentation. More detail is in [arnavUCD/CardioSense](https://github.com/arnavUCD/CardioSense).
 
 - **Inference latency:** ~10ms on Apple MPS, ~25–35ms on CPU
 - **Confidence handling:** Predictions below 60% confidence are surfaced as "Uncertain" rather than forcing a binary call
@@ -154,8 +159,8 @@ cardiosense/             # ML layer (training + inference)
   config.py              # constants, rhythm map, uncertainty threshold
   signal_utils.py        # bandpass, R-peak detector, HRV, resampling
   data.py                # window-builder for MIT-BIH AFib + Arrhythmia DBs
-  model.py               # compact 1D CNN, ~43k params
-  train.py               # training loop + record-level split
+  model.py               # dilated 1D CNN, ~48k params
+  train.py               # training, cross-validation, record-level split
   predict.py             # predict_ecg() — accepts CSV/JSON/dict/array
   stream.py              # rolling-buffer streaming wrapper
 SignalGenerator/
@@ -165,6 +170,7 @@ App/                     # SwiftUI iOS app (Xcode project)
 shared/                  # prediction.json (served over HTTP)
 raw/                     # MIT-BIH datasets (gitignored)
 artifacts/               # trained model + metrics
+tests/                   # ML tests (pytest)
 watch_and_predict.py     # bridge: stage2 -> ML -> shared/prediction.json
 run_demo.sh              # one-shot launcher for the full pipeline
 ```
@@ -197,11 +203,14 @@ pip install numpy pandas scipy scikit-learn torch streamlit plotly
 
 (streamlit + plotly are only needed if you want the live dashboards; the core pipeline runs without them.)
 
-### Train the model
+### Train the model (optional)
+
+The trained weights are included in `artifacts/model.pt`. To retrain:
 
 
 ```bash
-.venv/bin/python -m cardiosense.train
+.venv/bin/python -m cardiosense.train --cv   # cross-validate on the training records
+.venv/bin/python -m cardiosense.train        # train, then score the test records
 ```
 
 
@@ -316,12 +325,14 @@ pkill -f "http.server"; pkill -f "streamlit"
 
 ### Validation
 
+The tests need no dataset: `pip install pytest && python -m pytest`. The checks below need the MIT-BIH data in `raw/`.
+
 
 ```bash
 # 100 held-out clips stratified across both DBs
 .venv/bin/python -m scripts.validate_100
 
-# 22 named held-out records, one Normal + one AFib clip each
+# 22 clips from the six held-out AFib records
 .venv/bin/python -m scripts.sanity_test
 ```
 
