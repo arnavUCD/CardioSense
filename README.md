@@ -363,6 +363,8 @@ Arnav Sharma (machine learning), Varun Choudhary and [pratham137](https://github
 
 Built end-to-end in 24 hours on May 9–10, 2026.
 
+Released under the [MIT license](LICENSE).
+
 ---
 
 ## Acknowledgments
